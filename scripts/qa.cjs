@@ -37,7 +37,7 @@ const server = http.createServer((req, res) => {
       }));
       await page.goto(origin);
       const video = page.locator('#hero-video'), toggle = page.locator('#video-toggle');
-      await expect(video).toHaveClass(/ready/);
+      await expect(video).toHaveCSS('opacity', '1');
       await expect.poll(() => video.evaluate(el => el.currentTime)).toBeGreaterThan(0);
       await expect(toggle).toHaveAccessibleName('영상 일시정지');
       await toggle.focus();
@@ -54,6 +54,33 @@ const server = http.createServer((req, res) => {
       await expect.poll(() => video.evaluate(el => el.paused)).toBe(false);
     } finally {
       await playback.close();
+    }
+    // Hold the large media response and the deferred script independently, as on a cold visit.
+    const cold = await browser.newContext();
+    try {
+      const page = await cold.newPage();
+      let sendFilm, sendScript;
+      const scriptGate = new Promise(resolve => { sendScript = resolve; });
+      const filmGate = new Promise(resolve => { sendFilm = resolve; });
+      const requests = [];
+      page.on('request', req => requests.push(req.url()));
+      await page.route('**/site.js*', async route => { await scriptGate; await route.continue(); });
+      await page.route(heroFilm, async route => {
+        await filmGate;
+        await route.fulfill({contentType:'video/webm', path:path.join(__dirname,'fixtures/playback.webm')});
+      });
+      await page.goto(origin, {waitUntil:'commit'});
+      await expect.poll(() => requests.includes(heroFilm)).toBe(true);
+      const frame = page.locator('.hero-frame');
+      await expect(frame).toHaveCSS('background-image','none');
+      await expect(page.locator('#hero-video')).toHaveCSS('opacity','1');
+      assert(!requests.some(url => url.endsWith('/hero-atrium.webp')));
+      sendFilm();
+      await expect.poll(() => page.locator('#hero-video').evaluate(el => el.currentTime)).toBeGreaterThan(0);
+      sendScript();
+      await expect(page.locator('#video-toggle')).toHaveAccessibleName('영상 일시정지');
+    } finally {
+      await cold.close();
     }
     for (const javaScriptEnabled of [true, false]) {
       for (const reducedMotion of ['no-preference', 'reduce']) {
@@ -92,12 +119,27 @@ const server = http.createServer((req, res) => {
           await expect(video).toHaveAttribute('data-src', heroFilm);
           if (allowMotion) {
             await expect.poll(() => video.evaluate(el => !!el.error)).toBe(true);
-            await expect(video).toHaveCSS('opacity', '0');
+            await expect(page.locator('.hero-frame')).toHaveClass(/film-fallback/);
+            await expect(video).toBeHidden();
           } else {
             await expect(video).not.toHaveAttribute('src', /./);
           }
           await expect(page.locator('#video-toggle')).toBeHidden();
-          await expect(page.locator('.hero-fallback')).toHaveAttribute('src','assets/hero-atrium.webp');
+          if (javaScriptEnabled) {
+            await expect(page.locator('.hero-frame')).toHaveCSS('background-image', /hero-atrium\.webp/);
+          } else {
+            await expect(page.locator('.hero-fallback')).toBeVisible();
+          }
+          const frame = page.locator('.hero-frame');
+          await expect(frame).toHaveCSS('border-radius','0px');
+          const bounds = await frame.boundingBox();
+          assert.equal(bounds.x, 0);
+          assert.equal(bounds.width, width);
+          assert.equal(bounds.height, height);
+          await page.evaluate(() => scrollBy({top:120,behavior:'instant'}));
+          assert.equal(Math.round((await frame.boundingBox()).y), -120);
+          assert.equal(Math.round((await page.locator('#intro').boundingBox()).y), height - 120);
+          await page.evaluate(() => scrollTo({top:0,behavior:'instant'}));
           assert.equal(new Set(await page.locator('.case-card img').evaluateAll(els => els.map(el => el.getAttribute('src')))).size,3);
           await expect(page.locator('.case-card img').nth(2)).toHaveAttribute('src','assets/transition.webp');
           await expect(page.locator('.closing-forest')).toHaveCSS('background-image',/assets\/closing-forest\.webp/);
@@ -146,7 +188,6 @@ const server = http.createServer((req, res) => {
                 await expect(page.locator('.scene-copy.active')).toHaveCSS('opacity', '1');
                 await expect(page.locator('.scene.active')).toHaveCSS('opacity', '1');
               }
-              await expect(page.locator('.hero-copy')).toHaveAttribute('inert', '');
               if (width === 1440) {
                 await page.screenshot({ path: path.join(out, 'approach.png') });
                 await page.emulateMedia({ reducedMotion: 'reduce' });

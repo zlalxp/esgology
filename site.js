@@ -10,6 +10,7 @@
 
   const video = $('#hero-video');
   const videoToggle = $('#video-toggle');
+  const hero = $('#top');
   let pausedByVisitor = false;
 
   function updateVideoControl() {
@@ -24,22 +25,28 @@
       return;
     }
     if (!video.src) video.src = video.dataset.src;
-    video.play().catch(updateVideoControl);
+    video.play().catch(error => {
+      if (error.name === 'NotAllowedError' && video.paused) hero.classList.add('film-fallback');
+      updateVideoControl();
+    });
   }
 
   video.addEventListener('playing', () => {
-    video.classList.add('ready');
+    hero.classList.remove('film-fallback');
     updateVideoControl();
   });
   video.addEventListener('pause', updateVideoControl);
   video.addEventListener('error', () => {
-    video.classList.remove('ready');
+    hero.classList.add('film-fallback');
     updateVideoControl();
   });
   videoToggle.addEventListener('click', () => {
     pausedByVisitor = !video.paused;
+    if (!pausedByVisitor) hero.classList.remove('film-fallback');
     syncVideo();
   });
+  // The parser may have already received an error from the media host.
+  if (video.error) hero.classList.add('film-fallback');
   document.addEventListener('visibilitychange', syncVideo);
   reduced.addEventListener('change', syncVideo);
   syncVideo();
@@ -47,21 +54,6 @@
   function renderScroll() {
     const animated = !compact.matches && !reduced.matches;
     root.classList.toggle('scenes-animated', animated);
-    const hero = $('.hero-track');
-    const progress = clamp(-hero.getBoundingClientRect().top / Math.max(1, hero.offsetHeight - innerHeight));
-    const heroCopy = $('.hero-copy');
-    if (animated) {
-      $('.hero-sticky').style.padding = 16 * (1 - clamp(progress * 3)) + 'px';
-      $('#hero-frame').style.borderRadius = 28 * (1 - clamp(progress * 3)) + 'px';
-      const opacity = 1 - clamp((progress - .12) * 3);
-      heroCopy.style.opacity = opacity;
-      heroCopy.style.transform = `translateY(${-progress * 45}px)`;
-      heroCopy.inert = opacity < .1;
-      $('.hero-after').style.opacity = clamp((progress - .40) * 4) * (1 - clamp((progress - .90) * 8));
-    } else {
-      $$('.hero-copy,.hero-after,.hero-sticky,#hero-frame').forEach(el => el.removeAttribute('style'));
-      heroCopy.inert = false;
-    }
     const approach = $('.approach');
     const progressScene = clamp(-approach.getBoundingClientRect().top / Math.max(1, approach.offsetHeight - innerHeight));
     const stage = Math.min(2, Math.floor(progressScene * 3));
