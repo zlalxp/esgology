@@ -5,8 +5,9 @@
   <title>ESGOLOGY — 판단의 근거가 이어지는 ESG</title>
   <meta name="description" content="ESGOLOGY는 지속가능성 관련 정보를 원문 근거와 검토 기록에 연결하는 ESG 업무 서비스를 만듭니다.">
   <link rel="canonical" href="https://esgology.co.kr/">
-  <link rel="stylesheet" href="site.css">
-  <script src="site.js" defer></script>
+  <link rel="preconnect" href="https://framerusercontent.com" media="(prefers-reduced-motion: no-preference)">
+  <link rel="stylesheet" href="site.css?v=20261205-hero">
+  <script src="site.js?v=20261205-hero" defer></script>
 </head>
 <body>
   <a class="skip" href="#intro">본문으로 건너뛰기</a>
@@ -15,21 +16,23 @@
     <nav aria-label="주요 메뉴"><a href="#intro">OUR THINKING</a><a href="#approach">APPROACH</a><a href="#product">ESGcheck ↗</a><button data-contact>LET’S TALK</button></nav>
   </header>
   <main id="main">
-    <section class="hero-track" id="top" aria-label="회사 소개">
-      <div class="hero-sticky">
-        <div class="hero-frame" id="hero-frame">
-          <img class="hero-fallback" src="assets/hero-atrium.webp" alt="빛이 들어오는 산업 연구동 실내를 표현한 콘셉트 이미지" fetchpriority="high">
-          <video id="hero-video" muted loop playsinline preload="none" aria-hidden="true" data-src="https://framerusercontent.com/assets/B1E36n5Z6jDij8UJYkjAIGrRups.mp4"></video>
-          <div class="hero-shade"></div>
-          <div class="hero-topline"><span>FROM EVIDENCE TO CONTINUITY</span><span>ESG, WITH CONTEXT.</span></div>
-          <div class="hero-copy"><h1>지속가능성 정보,<br>근거에서<br>의사결정까지.</h1><div class="hero-aside"><p>지속가능성 관련 위험 및 기회,<br>그 판단의 근거를 연결합니다.</p><a class="glass-link" href="#intro">우리의 생각 살펴보기 <span>↘</span></a></div></div>
-          <p class="hero-after" aria-hidden="true">파일 너머의 맥락을.<br>다음 사람의 시작으로.</p>
-          <div class="hero-bottom"><span>SCROLL TO EXPLORE</span><span class="preview-status">근거에서 다음 의사결정으로</span><button id="video-toggle" type="button" aria-controls="hero-video" hidden>영상 재생</button><span>01 — ESGOLOGY</span></div>
-        </div>
-      </div>
+    <section class="hero-frame" id="top" aria-label="회사 소개">
+      <video id="hero-video" autoplay muted loop playsinline preload="auto" aria-hidden="true" data-src="https://framerusercontent.com/assets/B1E36n5Z6jDij8UJYkjAIGrRups.mp4"></video>
+      <script>
+        // Start the film during parsing, without waiting for the rest of the homepage.
+        if (!document.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          const film = document.getElementById('hero-video');
+          film.src = film.dataset.src;
+        }
+      </script>
+      <noscript><img class="hero-fallback" src="assets/hero-atrium.webp" alt=""></noscript>
+      <div class="hero-shade"></div>
+      <div class="hero-topline"><span>FROM EVIDENCE TO CONTINUITY</span><span>ESG, WITH CONTEXT.</span></div>
+      <div class="hero-copy"><h1>지속가능성 정보,<br>근거에서<br>의사결정까지.</h1><div class="hero-aside"><p>지속가능성 관련 위험 및 기회,<br>그 판단의 근거를 연결합니다.</p><a class="glass-link" href="#intro">우리의 생각 살펴보기 <span>↘</span></a></div></div>
+      <div class="hero-bottom"><span>SCROLL TO EXPLORE</span><span class="preview-status">근거에서 다음 의사결정으로</span><button id="video-toggle" type="button" aria-controls="hero-video" hidden>영상 재생</button><span>01 — ESGOLOGY</span></div>
     </section>
     <section class="intro section-pad" id="intro">
-      <div class="section-kicker"><span>01 / OUR THINKING</span></div>
+      <div class="section-kicker"><span>01 / OUR THINKING</span><span>파일 너머의 맥락을. 다음 사람의 시작으로.</span></div>
       <h2 class="statement"><span>자료는 쌓입니다.</span><span>판단은 흩어집니다.</span><span>우리는 그 사이를 잇습니다.</span></h2>
       <div class="intro-bottom"><span class="intro-index" aria-hidden="true">01—</span><p>숫자가 어디에서 왔는지.<br>어떤 조건에서 내린 판단인지.<br>다음 담당자가 무엇을 확인해야 하는지.</p><p>ESGOLOGY는 자료와 현장의 판단 이유를 연결해,<br>다음 업무에서도 꺼내 쓸 수 있는<br>기업의 지식으로 남기는 일을 설계합니다.</p></div>
     </section>
