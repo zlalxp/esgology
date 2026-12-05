@@ -28,6 +28,27 @@ const server = http.createServer((req, res) => {
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
     browser = await chromium.launch({ ...(process.env.QA_CHROMIUM_PATH ? { executablePath: process.env.QA_CHROMIUM_PATH } : { channel: process.env.QA_BROWSER || 'msedge' }), headless: true });
+    // Link crawlers read the initial HTML and fetch the image in a separate request.
+    const crawler = await browser.newContext({ javaScriptEnabled: false, reducedMotion: 'reduce' });
+    try {
+      const page = await crawler.newPage();
+      const publicOrigin = 'https://esgology.co.kr';
+      const imagePath = '/assets/esgology-share-logo-v1.png';
+      for (const pathname of ['/', '/product.html', '/contact.html', '/careers.html']) {
+        await page.goto(origin + pathname);
+        await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', publicOrigin + pathname);
+        await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', publicOrigin + imagePath);
+        await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute('content', publicOrigin + imagePath);
+      }
+      const response = await page.request.get(origin + imagePath);
+      assert.equal(response.status(), 200);
+      assert.equal(response.headers()['content-type'], 'image/png');
+      const png = await response.body();
+      assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
+      assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [1200, 630]);
+    } finally {
+      await crawler.close();
+    }
     // A one-second synthetic clip verifies playback controls without relying on the external CDN.
     const playback = await browser.newContext({ viewport: { width: 375, height: 812 } });
     try {
